@@ -69,6 +69,7 @@ onAI-Gimbal/
 │   ├── tests/                   # 제어·안전장치 테스트
 │   └── README.md                # 추적 노드 상세 설명 (파라미터, 토픽)
 ├── camera/                      # D455 ROS 2 카메라 실행·점검
+├── lidar/                       # Velodyne VLP-16(Puck LITE) 드라이버 실행
 └── drone/
     ├── px4_ros2_interface/      # PX4 ↔ ROS 2 구독·Offboard 테스트 패키지
     └── params/mav.parm          # 기체 PX4 파라미터 백업 (Hexa X, 12S)
@@ -92,37 +93,56 @@ onAI-Gimbal/
 
 ## 설치
 
+Raspberry Pi 5 + Ubuntu 24.04 + ROS 2 Jazzy가 설치된 상태를 기준으로 합니다.
+저장소는 어느 위치에 받아도 동작합니다. 모든 스크립트가 저장소 안의 상대 경로를 사용합니다.
+
 ```bash
-# 1. CAN 도구 및 can0 활성화 (재부팅·어댑터 재연결 시마다)
+# 0. 저장소 받기
+git clone https://github.com/ubicompteam/onAI-Gimbal.git
+cd onAI-Gimbal
+
+# 1. 시스템 패키지: D455·라이다 ROS 드라이버, CAN 도구
+sudo apt install ros-jazzy-realsense2-camera ros-jazzy-velodyne can-utils
+
+# 2. CAN 어댑터 활성화 (1Mbps)
 bash gimbal_can/setup-can.sh
 
-# 2. 추적 노드용 Python 환경
+# 3. Python 환경 (ROS의 rclpy·numpy를 함께 쓰도록 --system-site-packages)
 cd person_tracking
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 .venv/bin/pip install -r requirements-lock.txt
 
-# 3. YOLOv8n 모델을 models/yolov8n.pt 로 내려받은 뒤 NCNN 변환 → models/yolov8n_ncnn_model/
+# 4. YOLOv8n 모델을 models/yolov8n.pt 로 내려받은 뒤 NCNN 변환 → models/yolov8n_ncnn_model/
 mkdir -p models
 curl -L -o models/yolov8n.pt https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt
 .venv/bin/python export_model.py
+cd ..
+
+# 5. (선택) 부팅 시 버튼 서비스 + can0 자동 활성화, 웹 화면 전원 끄기 버튼 권한
+sudo bash person_tracking/systemd/install.sh
+sudo bash person_tracking/systemd/install-poweroff.sh
 ```
 
 > 모델 파일(`*.pt`, NCNN 변환본)은 용량 문제로 저장소에 포함하지 않습니다.  
-> 실행 스크립트와 systemd 서비스는 라즈베리파이의 `~/person_tracking`,
-> `~/realsense`, `~/Desktop/CAN-RS4` 위치를 기준으로 작성되어 있습니다.
-> 다른 위치에 설치할 경우 경로를 수정하세요.
+> 5번 설치 스크립트는 `sudo`를 실행한 계정과 현재 저장소 위치를 자동으로 서비스에 적용합니다.
+> 저장소 위치를 옮겼다면 다시 실행하세요.  
+> 라이다는 `eth0`을 `192.168.10.100/24`로 두고 라이다 IP `192.168.10.201`을 기준으로 설정되어 있습니다
+> (`lidar/VLP16-driver-params.yaml`).
 
 ---
 
 ## 실행 방법
 
-1. 짐벌 연결 확인 (자세 조회만, 움직이지 않음)
+모든 명령은 저장소 최상위 폴더(`onAI-Gimbal/`)에서 실행합니다.
+
+1. 짐벌 연결 확인 (자세 조회만, 움직이지 않음 / `--nudge 3` 을 붙이면 yaw만 3도 이동)
    ```bash
-   python3 gimbal_can/gimbal_check.py
+   person_tracking/.venv/bin/python gimbal_can/gimbal_check.py
    ```
 2. D455 카메라 노드 실행
    ```bash
    bash camera/start-ros2-camera.sh
+   bash lidar/start-velodyne.sh        # 라이다 사용 시 (웹 화면 3D 표시)
    ```
 3. 사람 추적 + 짐벌 자동 제어
    ```bash
@@ -134,8 +154,9 @@ curl -L -o models/yolov8n.pt https://github.com/ultralytics/assets/releases/down
    ros2 service call /person_tracker/enable_gimbal std_srvs/srv/SetBool '{data: false}'
    ```
 
-버튼으로 사용할 경우 `sudo bash person_tracking/systemd/install.sh`를 한 번 실행하면
-부팅 시 버튼 대기 서비스가 자동으로 켜집니다. 짧게 누르면 추적 시작, 2초 이상 누르면 중지합니다.
+버튼으로 사용할 경우 설치 5번을 한 번 실행하면 부팅 시 버튼 대기 서비스가 자동으로 켜집니다.
+짧게 누르면 카메라·라이다·추적기·웹 화면을 켜고 추적을 시작하고, 2초 이상 누르면 중지합니다.
+로그는 `~/runlogs/`에 남습니다.
 
 세부 파라미터(속도, 이득, 이동 범위)와 ROS 토픽은 [`person_tracking/README.md`](person_tracking/README.md)를 참고하세요.
 
