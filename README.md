@@ -1,0 +1,177 @@
+# onAI-Gimbal
+Gimbal 제어 코드
+
+# D455 기반 사람 자동 추적 짐벌 (DJI RS4 + Raspberry Pi 5)
+
+OnAI 프로젝트의 드론 탑재용 짐벌 제어 코드입니다.  
+Intel RealSense D455 카메라 영상에서 YOLOv8n으로 사람을 검출·추적하고,
+CAN 통신으로 DJI RS4 짐벌을 회전시켜 대상을 화면 중앙에 유지합니다.
+
+---
+
+## 프로젝트 개요
+
+- DJI RS4 짐벌을 CAN 통신(SocketCAN)으로 제어
+- D455 RGB 영상 + YOLOv8n(NCNN) + ByteTrack으로 사람 검출 및 ID 추적
+- 사람 위치 오차 → 각속도 → 0.2초 단위 위치 명령으로 변환해 부드럽게 회전
+- 웹 화면에서 추적 영상 확인, 자동 추적 시작/중지, 수동 조정
+- GPIO 버튼으로 현장에서 추적 시작/중지, 부저로 상태 알림
+- PX4 드론과 ROS 2(uXRCE-DDS)로 통신하는 테스트 패키지 포함
+
+---
+
+## 시스템 구성
+
+```
+D455 ──USB──▶ Raspberry Pi 5 ──CAN(1Mbps)──▶ DJI RS4 짐벌
+              (Ubuntu 24.04, ROS 2 Jazzy)
+                 │  ├─ GPIO17: 시작/중지 버튼
+                 │  └─ GPIO27: 부저
+                 └──uXRCE-DDS──▶ PX4 비행 컨트롤러
+```
+
+| 구성 요소           | 설명                                        |
+|---------------------|---------------------------------------------|
+| 컴퓨터              | Raspberry Pi 5, Ubuntu 24.04, ROS 2 Jazzy   |
+| 카메라              | Intel RealSense D455 (RGB/Depth 640x480, 30fps) |
+| 짐벌                | DJI RS4                                     |
+| USB-CAN Adapter     | CANable Nano v1.0 (gs_usb, `can0`)          |
+| 종단 저항           | 120Ω 2개                                    |
+| 짐벌 커넥터         | 3D 프린팅 자작 커넥터 + Pogo Pin (`gimbal_can/hardware/`) |
+| 버튼 / 부저         | GPIO17(핀 11)–GND(핀 9) / GPIO27(핀 13)–GND(핀 14) |
+
+<img src="gimbal_can/docs/HW_Config.png" width="500"/>
+
+---
+
+## 폴더 구성
+
+```
+onAI-Gimbal/
+├── gimbal_can/                  # DJI RS4 CAN 제어 (기반: Jungoari/CAN-RS4)
+│   ├── Gimbal/CAN_Send.py       # 짐벌 각도 명령 송신, DJI CRC16/CRC32
+│   ├── gimbal_check.py          # 자세 조회, 소각도(±3도) 이동 테스트
+│   ├── setup-can.sh             # can0 1Mbps 활성화
+│   ├── tools/diag_can.sh        # CAN 버스 진단
+│   ├── ardupilot-reference.lua  # 참고: ArduPilot DJI RS2 드라이버
+│   ├── docs/                    # 프로토콜·배선 사진
+│   └── hardware/                # 자작 커넥터 STL
+├── person_tracking/             # D455 사람 추적 + 짐벌 자동 제어 (ROS 2 노드)
+│   ├── rs4_person_tracker/
+│   │   ├── node.py              # 메인 노드: 검출 → 추적 → 짐벌 명령
+│   │   ├── control.py           # 오차 → 속도 제어 (가속도·속도 제한)
+│   │   ├── gimbal.py            # 짐벌 CAN 인터페이스 (응답 CRC 검증)
+│   │   └── dji_protocol.py      # DJI 패킷/CRC
+│   ├── web_server.py, web/      # 실시간 웹 화면 (8080 포트)
+│   ├── gpio_button.py           # GPIO 버튼으로 추적 시작/중지
+│   ├── buzzer.py                # 부저 알림
+│   ├── systemd/                 # 부팅 시 버튼 서비스·can0 자동 활성화
+│   ├── tests/                   # 제어·안전장치 테스트
+│   └── README.md                # 추적 노드 상세 설명 (파라미터, 토픽)
+├── camera/                      # D455 ROS 2 카메라 실행·점검
+└── drone/
+    ├── px4_ros2_interface/      # PX4 ↔ ROS 2 구독·Offboard 테스트 패키지
+    └── params/mav.parm          # 기체 PX4 파라미터 백업 (Hexa X, 12S)
+```
+
+---
+
+## CAN 프로토콜 형식
+
+<img src="gimbal_can/docs/CAN_Protocol.png" width="500"/>
+
+| 항목               | 값                           |
+|--------------------|------------------------------|
+| CAN ID (송신)      | `0x223`                      |
+| CAN ID (응답)      | `0x222`                      |
+| 전송 속도          | `1 Mbps`                     |
+| 오류 검출 방식     | DJI 자체 CRC16 / CRC32       |
+| 데이터 전송 구조   | 8바이트 분할 전송            |
+
+---
+
+## 설치
+
+```bash
+# 1. CAN 도구 및 can0 활성화 (재부팅·어댑터 재연결 시마다)
+bash gimbal_can/setup-can.sh
+
+# 2. 추적 노드용 Python 환경
+cd person_tracking
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-lock.txt
+
+# 3. YOLOv8n 모델을 models/yolov8n.pt 로 내려받은 뒤 NCNN 변환 → models/yolov8n_ncnn_model/
+mkdir -p models
+curl -L -o models/yolov8n.pt https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt
+.venv/bin/python export_model.py
+```
+
+> 모델 파일(`*.pt`, NCNN 변환본)은 용량 문제로 저장소에 포함하지 않습니다.  
+> 실행 스크립트와 systemd 서비스는 라즈베리파이의 `~/person_tracking`,
+> `~/realsense`, `~/Desktop/CAN-RS4` 위치를 기준으로 작성되어 있습니다.
+> 다른 위치에 설치할 경우 경로를 수정하세요.
+
+---
+
+## 실행 방법
+
+1. 짐벌 연결 확인 (자세 조회만, 움직이지 않음)
+   ```bash
+   python3 gimbal_can/gimbal_check.py
+   ```
+2. D455 카메라 노드 실행
+   ```bash
+   bash camera/start-ros2-camera.sh
+   ```
+3. 사람 추적 + 짐벌 자동 제어
+   ```bash
+   person_tracking/start.sh --ros-args -p enable_gimbal:=true
+   ```
+4. 웹 화면: `person_tracking/start-web.sh` 실행 후 `http://<라즈베리파이 IP>:8080` 접속
+5. 실행 중 짐벌 제어 끄기/켜기
+   ```bash
+   ros2 service call /person_tracker/enable_gimbal std_srvs/srv/SetBool '{data: false}'
+   ```
+
+버튼으로 사용할 경우 `sudo bash person_tracking/systemd/install.sh`를 한 번 실행하면
+부팅 시 버튼 대기 서비스가 자동으로 켜집니다. 짧게 누르면 추적 시작, 2초 이상 누르면 중지합니다.
+
+세부 파라미터(속도, 이득, 이동 범위)와 ROS 토픽은 [`person_tracking/README.md`](person_tracking/README.md)를 참고하세요.
+
+---
+
+## 드론 연동 (PX4)
+
+```bash
+# ros2 워크스페이스 src/ 에 px4_msgs 와 함께 배치 후
+colcon build --packages-select px4_ros2_interface
+ros2 run px4_ros2_interface px4_subscriber   # 자세·위치·상태 구독
+ros2 run px4_ros2_interface offboard_test    # Offboard 위치 명령 테스트
+```
+
+> `offboard_test`는 실제 기체에 위치 명령을 보냅니다. 반드시 프로펠러를 제거하거나 시뮬레이터에서 먼저 확인하세요.
+
+---
+
+## 기술 스택
+
+- **Physical Layer**: CANable Nano, 120Ω 종단저항, D455 (USB 3)
+- **Kernel Layer**: SocketCAN, Linux GPIO v2 uAPI
+- **Middleware**: ROS 2 Jazzy, realsense2_camera, px4_msgs / uXRCE-DDS
+- **Application Layer**: Python, `python-can`, Ultralytics YOLOv8n (NCNN), ByteTrack
+
+---
+
+# Contributors
+
+- Jeongwon Choi, Ubicomp Lab, SCH Univ.
+
+---
+
+# License
+
+- 짐벌 CAN 제어 코드는 MIT License 코드를 기반으로 합니다.
+  - [Jungoari/CAN-RS4](https://github.com/Jungoari/CAN-RS4)
+  - [ArduPilot mount-djirs2-driver.lua](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Scripting/drivers/mount-djirs2-driver.lua)
+- Ultralytics YOLOv8 코드/모델은 AGPL-3.0 라이선스를 따릅니다.
