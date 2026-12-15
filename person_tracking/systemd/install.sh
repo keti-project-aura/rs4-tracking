@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
-# 설치: sudo bash ~/person_tracking/systemd/install.sh
+# 설치: sudo bash person_tracking/systemd/install.sh   (서비스를 실행할 계정으로 로그인한 상태에서 sudo)
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
 install -m 644 "$DIR/80-can0.rules" /etc/udev/rules.d/80-can0.rules
-install -m 644 "$DIR/rs4-button.service" /etc/systemd/system/rs4-button.service
+# 서비스 실행 계정과 경로: sudo를 실행한 사용자, 이 레포의 person_tracking/ 폴더
+RUN_USER="${SUDO_USER:-$(id -un)}"
+RUN_HOME=$(getent passwd "$RUN_USER" | cut -d: -f6)
+TRACKING=$(cd "$DIR/.." && pwd)
+sed -e "s|@USER@|$RUN_USER|g" -e "s|@HOME@|$RUN_HOME|g" -e "s|@TRACKING@|$TRACKING|g" \
+  "$DIR/rs4-button.service" > /etc/systemd/system/rs4-button.service
+chmod 644 /etc/systemd/system/rs4-button.service
 udevadm control --reload-rules
 systemctl daemon-reload
 systemctl enable --now rs4-button.service
