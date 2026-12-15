@@ -24,7 +24,9 @@ class PersonTracker(Node):
                   'camera_info_topic':'/camera/camera/color/camera_info','confidence':0.45,'imgsz':320,
                   # 추적 대상 COCO 클래스: 2 승용차, 3 오토바이, 5 버스, 7 트럭 (사람만 추적하려면 [0])
                   'target_classes':[2,3,5,7],
-                  'enable_gimbal':False,'image_rotate_180':False,'enable_buzzer':True,'buzzer_line':'GPIO27','buzzer_mode':'active-high','buzzer_rearm_s':3.0,'can_interface':'can0','yaw_sign':1.0,'pitch_sign':-1.0,
+                  'enable_gimbal':False,
+                  # 짐벌 제어 경로: can = RS4를 CAN으로 직접 / mavlink = mavlink_bridge.py를 거쳐 PX4 짐벌 매니저로
+                  'gimbal_backend':'can','image_rotate_180':False,'enable_buzzer':True,'buzzer_line':'GPIO27','buzzer_mode':'active-high','buzzer_rearm_s':3.0,'can_interface':'can0','yaw_sign':1.0,'pitch_sign':-1.0,
                   'max_frame_age':0.6,'target_lost_timeout':2.0,'control_hz':20.0,'max_step_deg':12.0,'gain':2.8,'deadband':0.035,
                   'yaw_span_deg':30.0,'pitch_limit':False,'pitch_span_deg':25.0,'move_duration':0.2,'resume_band':0.06,'max_speed':60.0,'acceleration':160.0,'filter_tau':0.05}
         for k,v in defaults.items():self.declare_parameter(k,v)
@@ -74,14 +76,25 @@ class PersonTracker(Node):
         if ros_age < -.1:return float('inf')
         return max(time.monotonic()-received,ros_age)
 
+    def make_gimbal(self):
+        # gimbal_backend 파라미터에 따라 CAN 직접 제어 또는 MAVLink 브리지 어댑터 (인터페이스 동일)
+        backend=self.param('gimbal_backend')
+        if backend=='mavlink':
+            from .bridge_gimbal import BridgeGimbal
+            return BridgeGimbal()
+        if backend!='can':raise ValueError(f'알 수 없는 gimbal_backend: {backend}')
+        return Gimbal(self.param('can_interface'),self.param('move_duration'))
+
     def set_enabled(self,enabled):
         if self.gimbal is not None and self.motion_active:
             yaw,pitch,_=self.gimbal.attitude()
             self.gimbal.position(yaw,pitch)
         self.motion_active=False
         self.enabled=False
+        # MAVLink 경로: 자동 추적을 끄면 PX4 짐벌 제어권 반납 (QGC·조종기가 다시 제어 가능)
+        if not enabled and hasattr(self.gimbal,'set_control'):self.gimbal.set_control(False)
         if enabled:
-            if self.gimbal is None:self.gimbal=Gimbal(self.param('can_interface'),self.param('move_duration'))
+            if self.gimbal is None:self.gimbal=self.make_gimbal()
             yaw,pitch,_=self.gimbal.attitude()
             if self.param('pitch_limit') and not -25<=pitch<=45:raise RuntimeError('Initial pitch outside configured envelope')
             # 기준점이 없거나 현재 자세가 기준점 범위 밖이면 현재 자세를 새 기준점으로
@@ -137,7 +150,7 @@ class PersonTracker(Node):
             cmd=json.loads(msg.data);kind=cmd.get('cmd')
             if kind not in ('jog','home','set_home'):raise ValueError(f'알 수 없는 명령: {kind}')
             if self.enabled:raise RuntimeError('자동 추적 중에는 수동 조정을 할 수 없습니다.')
-            if self.gimbal is None:self.gimbal=Gimbal(self.param('can_interface'),self.param('move_duration'))
+            if self.gimbal is None:self.gimbal=self.make_gimbal()
             yaw,pitch,_=self.gimbal.attitude();self.set_pose(yaw,pitch)
             if kind=='set_home' or self.home is None:
                 if self.param('pitch_limit') and not -25<=pitch<=45:raise RuntimeError('pitch가 -25~45도 밖이라 기준점으로 쓸 수 없습니다.')
