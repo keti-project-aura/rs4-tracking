@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # can0 진단: 짐벌 신호(0x426)가 보일 때만 자세 조회(읽기 전용)를 보내고 에러 종류를 기록
 # 사용: bash diag_can.sh   (sudo 비밀번호 1회)
-cd ~/Desktop/CAN-RS4 || exit 1
-LOG=~/Desktop/CAN-RS4/diag.log
+# 레포의 gimbal_can/ 폴더 기준으로 실행
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
+LOG="$PWD/diag.log"
+# python-can이 설치된 파이썬: 기본은 person_tracking/.venv, 없으면 PY 환경변수 또는 python3
+PY="${PY:-$(ls ../person_tracking/.venv/bin/python 2>/dev/null || echo python3)}"
 : > "$LOG"
 sudo -v || exit 1   # 비밀번호 1회 입력 후 캐시
 
@@ -32,7 +35,7 @@ for sp in 0.875 0.75; do
     # 2) 짐벌이 보이면 자세 조회
     timeout 5 candump -e can0 > /tmp/cd.txt 2>&1 &
     sleep 0.3
-    timeout 6 .venv/bin/python gimbal_check.py > /tmp/gc.txt 2>&1
+    timeout 6 "$PY" gimbal_check.py > /tmp/gc.txt 2>&1
     wait
     att=$(grep -m1 ATTITUDE /tmp/gc.txt || echo "응답 없음")
     r=$(grep -c " 222 " /tmp/cd.txt); e=$(grep -c ERRORFRAME /tmp/cd.txt)
