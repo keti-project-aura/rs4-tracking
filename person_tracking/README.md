@@ -1,4 +1,4 @@
-# D455 + YOLOv8n + DJI RS4 사람 자동 추적
+# D455 + YOLOv8n + DJI RS4 차량 자동 추적
 
 Ubuntu 24.04 / Raspberry Pi 5 / ROS 2 Jazzy.
 
@@ -12,7 +12,7 @@ Ubuntu 24.04 / Raspberry Pi 5 / ROS 2 Jazzy.
 bash camera/start-ros2-camera.sh
 ```
 
-사람 검출 및 ID 추적만 실행:
+차량 검출 및 ID 추적만 실행:
 
 ```bash
 person_tracking/start.sh
@@ -38,17 +38,20 @@ ros2 service call /person_tracker/enable_gimbal std_srvs/srv/SetBool '{data: fal
 ros2 service call /person_tracker/enable_gimbal std_srvs/srv/SetBool '{data: true}'
 ```
 
-프로그램 종료는 Ctrl+C. 사람을 찾지 못하면 현재 위치를 유지하며 탐색 회전하지 않습니다.
+프로그램 종료는 Ctrl+C. 차량을 찾지 못하면 현재 위치를 유지하며 탐색 회전하지 않습니다.
 진행 중이던 최대 0.2초의 위치 이동은 완료될 수 있습니다.
 
 ## 동작
 
 1. D455 RGB 토픽의 최신 프레임만 사용합니다. 입력 큐를 쌓지 않습니다.
-2. YOLOv8n, 입력 320x320, confidence 0.45, COCO person(class 0)만 검출합니다.
-3. ByteTrack으로 사람 ID를 유지합니다. 최초에는 가장 큰 사람 상자를 선택합니다.
+2. YOLOv8n, 입력 320x320, confidence 0.45로 차량만 검출합니다.
+   대상 클래스는 `target_classes` 파라미터(COCO 번호)로 정하며 기본값은
+   `[2,3,5,7]`(승용차, 오토바이, 버스, 트럭)입니다. 사람을 추적하려면 `-p target_classes:=[0]`.
+   추적 결과 JSON의 각 상자에는 `label`(car, bus 등)이 들어갑니다.
+3. ByteTrack으로 차량 ID를 유지합니다. 최초에는 가장 큰 차량 상자를 선택합니다.
 4. 동일 대상을 연속 3회 검출하면 제어합니다. 대상이 가려지면 이동을 중단하고
-   2초간 같은 ID를 기다린 뒤, 여전히 없으면 다른 사람을 선택합니다.
-5. 사람 상자 중심 오차를 0.05초 시정수로 필터링하고, 카메라 내부 파라미터로
+   2초간 같은 ID를 기다린 뒤, 여전히 없으면 다른 차량을 선택합니다.
+5. 차량 상자 중심 오차를 0.05초 시정수로 필터링하고, 카메라 내부 파라미터로
    각도 오차를 구합니다. 각도 오차에 비례하는 속도를 tanh 곡선으로 제한해
    멀면 빠르고 가까우면 느리게 움직입니다. 최대 속도 60도/초, 가속도
    160도/초²이며 방향을 바꿀 때 먼저 속도를 0으로 줄입니다.
@@ -72,14 +75,14 @@ ros2 service call /person_tracker/enable_gimbal std_srvs/srv/SetBool '{data: tru
 person_tracking/start.sh --ros-args -p enable_gimbal:=true -p yaw_sign:=-1.0
 ```
 
-검출과 추적은 같은 사람의 신원을 식별하는 기능이 아닙니다. 가림이나 재진입 후
+검출과 추적은 같은 차량의 신원을 식별하는 기능이 아닙니다. 가림이나 재진입 후
 ID가 바뀔 수 있습니다. 원본 깊이 영상은 RGB에 정렬되지 않아 거리 제어에는
 사용하지 않습니다. 본 노드는 영상 중심을 따라 회전만 제어합니다.
 
 ## ROS 인터페이스
 
 - 입력: `/camera/camera/color/image_raw`, `/camera/camera/color/camera_info`
-- `/person_tracker/tracks`: `std_msgs/msg/String` JSON, 사람 ID/상자/confidence,
+- `/person_tracker/tracks`: `std_msgs/msg/String` JSON, 차량 ID/상자/confidence,
   선택 ID, 영상 오차, 추론 시간, 원본 프레임 지연
 - `/person_tracker/annotated/compressed`: `sensor_msgs/msg/CompressedImage`, JPEG
   추적 상자 영상. 구독자가 있을 때만 인코딩합니다.
@@ -125,7 +128,7 @@ person_tracking/start-web.sh
 ```
 
 같은 네트워크에서 http://<라즈베리파이 IP>:8080 에 접속합니다.
-사람 ID/추적 상자 영상, 처리 FPS, 추론 시간, yaw/pitch와 자동 추적 시작/중지
+차량 ID/추적 상자 영상, 처리 FPS, 추론 시간, yaw/pitch와 자동 추적 시작/중지
 버튼이 표시됩니다. `/snapshot.jpg`는 현재 프레임이며, `/stream.mjpg`는 MJPEG,
 `/api/state`는 상태 JSON입니다. 카메라 영상은 이 서버에 녹화하지 않습니다.
 웹 서버는 8080 포트에서 실행되며 공개 인터넷 배포나 포트 포워딩은 설정하지 않습니다.
