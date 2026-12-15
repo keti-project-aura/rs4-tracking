@@ -1,10 +1,10 @@
 # onAI-Gimbal
 Gimbal 제어 코드
 
-# D455 기반 사람 자동 추적 짐벌 (DJI RS4 + Raspberry Pi 5)
+# D455 기반 차량 자동 추적 짐벌 (DJI RS4 + Raspberry Pi 5)
 
 OnAI 프로젝트의 드론 탑재용 짐벌 제어 코드입니다.  
-Intel RealSense D455 카메라 영상에서 YOLOv8n으로 사람을 검출·추적하고,
+Intel RealSense D455 카메라 영상에서 YOLOv8n으로 차량(승용차·오토바이·버스·트럭)을 검출·추적하고,
 CAN 통신으로 DJI RS4 짐벌을 회전시켜 대상을 화면 중앙에 유지합니다.
 
 ---
@@ -12,8 +12,8 @@ CAN 통신으로 DJI RS4 짐벌을 회전시켜 대상을 화면 중앙에 유�
 ## 프로젝트 개요
 
 - DJI RS4 짐벌을 CAN 통신(SocketCAN)으로 제어
-- D455 RGB 영상 + YOLOv8n(NCNN) + ByteTrack으로 사람 검출 및 ID 추적
-- 사람 위치 오차 → 각속도 → 0.2초 단위 위치 명령으로 변환해 부드럽게 회전
+- D455 RGB 영상 + YOLOv8n(NCNN) + ByteTrack으로 차량 검출 및 ID 추적
+- 차량 위치 오차 → 각속도 → 0.2초 단위 위치 명령으로 변환해 부드럽게 회전
 - 웹 화면에서 추적 영상 확인, 자동 추적 시작/중지, 수동 조정
 - GPIO 버튼으로 현장에서 추적 시작/중지, 부저로 상태 알림
 - PX4 드론과 ROS 2(uXRCE-DDS)로 통신하는 테스트 패키지 포함
@@ -56,7 +56,7 @@ onAI-Gimbal/
 │   ├── ardupilot-reference.lua  # 참고: ArduPilot DJI RS2 드라이버
 │   ├── docs/                    # 프로토콜·배선 사진
 │   └── hardware/                # 자작 커넥터 STL
-├── person_tracking/             # D455 사람 추적 + 짐벌 자동 제어 (ROS 2 노드)
+├── person_tracking/             # D455 차량 추적 + 짐벌 자동 제어 (ROS 2 노드)
 │   ├── rs4_person_tracker/
 │   │   ├── node.py              # 메인 노드: 검출 → 추적 → 짐벌 명령
 │   │   ├── control.py           # 오차 → 속도 제어 (가속도·속도 제한)
@@ -144,7 +144,7 @@ sudo bash person_tracking/systemd/install-poweroff.sh
    bash camera/start-ros2-camera.sh
    bash lidar/start-velodyne.sh        # 라이다 사용 시 (웹 화면 3D 표시)
    ```
-3. 사람 추적 + 짐벌 자동 제어
+3. 차량 추적 + 짐벌 자동 제어
    ```bash
    person_tracking/start.sh --ros-args -p enable_gimbal:=true
    ```
