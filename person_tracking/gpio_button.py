@@ -22,7 +22,9 @@ import time
 from pathlib import Path
 
 HOME = Path.home()
-TRACKING = HOME / "person_tracking"
+# 레포 위치 기준 경로: <레포>/person_tracking, <레포>/camera, <레포>/lidar
+TRACKING = Path(__file__).resolve().parent
+REPO = TRACKING.parent
 LOGDIR = HOME / "runlogs"
 
 # ---------------- 리눅스 GPIO v2 uAPI (linux/gpio.h) ----------------
@@ -130,8 +132,8 @@ def ros_call(enabled, timeout=20):
 
 
 def ensure_lidar():
-    """Velodyne 라이다 드라이버가 꺼져 있으면 켜기 (~/velodyne/start-velodyne.sh)"""
-    script = HOME / "velodyne/start-velodyne.sh"
+    """Velodyne 라이다 드라이버가 꺼져 있으면 켜기 (<레포>/lidar/start-velodyne.sh)"""
+    script = REPO / "lidar/start-velodyne.sh"
     if script.exists() and not running("^/opt/ros/jazzy/lib/velodyne_driver/velodyne_driver_node"):
         log("라이다 드라이버 시작")
         spawn(script, [], "velodyne.log")
@@ -142,7 +144,7 @@ def start_tracking(args):
     if not running(r"[r]s4_person_tracker\.node"):
         if not running("[r]ealsense2_camera_node"):
             log("카메라 노드 시작")
-            spawn(HOME / "realsense/start-ros2-camera.sh", [], "camera.log")
+            spawn(REPO / "camera/start-ros2-camera.sh", [], "camera.log")
             time.sleep(8)
         log("추적기 시작 (짐벌 자동 추적 켜짐)")
         extra = ["-p", "image_rotate_180:=true"] if args.rotate180 else []
