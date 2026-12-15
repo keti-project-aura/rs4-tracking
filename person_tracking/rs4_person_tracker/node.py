@@ -22,6 +22,8 @@ class PersonTracker(Node):
         super().__init__('person_tracker')
         defaults={'model':str(ROOT/'models/yolov8n_ncnn_model'), 'image_topic':'/camera/camera/color/image_raw',
                   'camera_info_topic':'/camera/camera/color/camera_info','confidence':0.45,'imgsz':320,
+                  # 추적 대상 COCO 클래스: 2 승용차, 3 오토바이, 5 버스, 7 트럭 (사람만 추적하려면 [0])
+                  'target_classes':[2,3,5,7],
                   'enable_gimbal':False,'image_rotate_180':False,'enable_buzzer':True,'buzzer_line':'GPIO27','buzzer_mode':'active-high','buzzer_rearm_s':3.0,'can_interface':'can0','yaw_sign':1.0,'pitch_sign':-1.0,
                   'max_frame_age':0.6,'target_lost_timeout':2.0,'control_hz':20.0,'max_step_deg':12.0,'gain':2.8,'deadband':0.035,
                   'yaw_span_deg':30.0,'pitch_limit':False,'pitch_span_deg':25.0,'move_duration':0.2,'resume_band':0.06,'max_speed':60.0,'acceleration':160.0,'filter_tau':0.05}
@@ -33,7 +35,7 @@ class PersonTracker(Node):
         self.gimbal=None;self.servo=None;self.fault=None;self.enabled=False;self.motion_active=False;self.control_target_id=None
         # 기준점(home): 자동 추적·수동 조정 공통 이동 범위의 중심. pose: 최근 측정 자세
         self.home=None;self.pose=None;self.pose_time=0.;self.manual_note=None
-        # 부저: 사람이 3프레임 연속 보이면 1회 알림, buzzer_rearm_s 동안 안 보이면 다시 준비
+        # 부저: 추적 대상(차량)이 3프레임 연속 보이면 1회 알림, buzzer_rearm_s 동안 안 보이면 다시 준비
         self.buzzer=None;self.buzz_lock=threading.Lock();self.buzz_armed=True;self.person_frames=0;self.last_person=0.
         if self.param('enable_buzzer'):
             try:
@@ -51,7 +53,8 @@ class PersonTracker(Node):
         self.create_subscription(String,'/person_tracker/manual_cmd',self.manual_cb,10)
         self.create_timer(1./self.param('control_hz'),self.control)
         self.model=YOLO(self.param('model'),task='detect')
-        self.get_logger().info('Warming up YOLOv8n (person class only)')
+        self.classes=[int(c) for c in self.param('target_classes')]
+        self.get_logger().info('Warming up YOLOv8n (classes: '+', '.join(self.model.names[c] for c in self.classes)+')')
         self.model.predict(np.zeros((320,320,3),np.uint8),imgsz=self.param('imgsz'),verbose=False,device='cpu')
         if self.param('enable_gimbal'):self.set_enabled(True)
         self.worker=threading.Thread(target=self.infer,daemon=True);self.worker.start()
@@ -98,7 +101,7 @@ class PersonTracker(Node):
             self.person_frames+=1;self.last_person=now
             if self.buzz_armed and self.person_frames>=3:
                 self.buzz_armed=False
-                self.get_logger().info('사람 발견 -> 부저')
+                self.get_logger().info('차량 발견 -> 부저')
                 threading.Thread(target=self._buzz,daemon=True).start()
         else:
             self.person_frames=0
@@ -182,7 +185,7 @@ class PersonTracker(Node):
                 # 카메라를 거꾸로 장착한 경우 영상을 180도 회전 (검출·오차·웹 화면 모두 회전된 영상 기준)
                 if self.param('image_rotate_180'):image=cv2.rotate(image,cv2.ROTATE_180)
                 started=time.monotonic()
-                result=self.model.track(image,persist=True,tracker='bytetrack.yaml',classes=[0],conf=self.param('confidence'),
+                result=self.model.track(image,persist=True,tracker='bytetrack.yaml',classes=self.classes,conf=self.param('confidence'),
                                         imgsz=self.param('imgsz'),device='cpu',verbose=False)[0]
                 tracks=[]
                 if result.boxes is not None:
@@ -190,7 +193,7 @@ class PersonTracker(Node):
                     for i,coords in enumerate(boxes.xyxy.cpu().tolist()):
                         ident=int(boxes.id[i].item()) if boxes.id is not None else None
                         x1,y1,x2,y2=coords
-                        tracks.append({'id':ident,'confidence':round(float(boxes.conf[i]),3),'bbox':coords,
+                        tracks.append({'id':ident,'label':self.model.names[int(boxes.cls[i])],'confidence':round(float(boxes.conf[i]),3),'bbox':coords,
                                        'cx':(x1+x2)/2,'cy':(y1+y2)/2})
                 now=time.monotonic()
                 self.person_alert(tracks,now)
@@ -216,7 +219,7 @@ class PersonTracker(Node):
                     for t in tracks:
                         x1,y1,x2,y2=map(int,t['bbox']); color=(0,255,0) if t['id']==self.target_id else (255,150,0)
                         cv2.rectangle(image,(x1,y1),(x2,y2),color,2)
-                        cv2.putText(image,f"person #{t['id']} {t['confidence']:.2f}",(x1,max(15,y1-5)),cv2.FONT_HERSHEY_SIMPLEX,.5,color,1)
+                        cv2.putText(image,f"{t['label']} #{t['id']} {t['confidence']:.2f}",(x1,max(15,y1-5)),cv2.FONT_HERSHEY_SIMPLEX,.5,color,1)
                     cv2.drawMarker(image,(msg.width//2,msg.height//2),(0,0,255),cv2.MARKER_CROSS,15,1)
                     ok,encoded=cv2.imencode('.jpg',image,[cv2.IMWRITE_JPEG_QUALITY,75])
                     if ok:
