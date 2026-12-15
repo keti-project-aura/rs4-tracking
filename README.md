@@ -61,10 +61,14 @@ onAI-Gimbal/
 │   │   ├── node.py              # 메인 노드: 검출 → 추적 → 짐벌 명령
 │   │   ├── control.py           # 오차 → 속도 제어 (가속도·속도 제한)
 │   │   ├── gimbal.py            # 짐벌 CAN 인터페이스 (응답 CRC 검증)
+│   │   ├── mavlink_bridge.py    # PX4 ↔ RS4 MAVLink 짐벌 브리지 (Gimbal Protocol v2)
+│   │   ├── bridge_gimbal.py     # 추적 노드가 브리지를 거쳐 짐벌을 쓰는 어댑터
 │   │   └── dji_protocol.py      # DJI 패킷/CRC
 │   ├── web_server.py, web/      # 실시간 웹 화면 (8080 포트)
 │   ├── gpio_button.py           # GPIO 버튼으로 추적 시작/중지
 │   ├── buzzer.py                # 부저 알림
+│   ├── start-bridge.sh          # MAVLink 짐벌 브리지 실행
+│   ├── tools/fake_px4.py        # 배선 없이 브리지를 시험하는 PX4 흉내
 │   ├── systemd/                 # 부팅 시 버튼 서비스·can0 자동 활성화
 │   ├── tests/                   # 제어·안전장치 테스트
 │   └── README.md                # 추적 노드 상세 설명 (파라미터, 토픽)
@@ -172,6 +176,32 @@ ros2 run px4_ros2_interface offboard_test    # Offboard 위치 명령 테스트
 ```
 
 > `offboard_test`는 실제 기체에 위치 명령을 보냅니다. 반드시 프로펠러를 제거하거나 시뮬레이터에서 먼저 확인하세요.
+
+---
+
+## PX4 MAVLink 짐벌 연동 (개발 중)
+
+RS4를 PX4 표준 짐벌(MAVLink Gimbal Protocol v2)로 등록합니다. 파이의 `mavlink_bridge.py`가
+**짐벌 장치**(compid 154) 역할로 PX4 짐벌 매니저의 명령을 CAN으로 바꾸고, 차량 추적기는
+**매니저 클라이언트**(compid 191)로 PX4에 각도를 요청합니다. QGC·조종기·미션·추적기가 PX4 한 곳에서 조정됩니다.
+
+```
+QGC·조종기·미션 ─▶ PX4 짐벌 매니저 ─UART MAVLink─▶ 파이 mavlink_bridge ─CAN─▶ RS4
+차량 추적 노드 ─ROS 2─▶ mavlink_bridge ─(GIMBAL_MANAGER_SET_PITCHYAW)─▶ PX4
+```
+
+| 단계 | 내용 |
+|------|------|
+| 배선 | 파이 핀 8(TX) → 픽스호크 TELEM RX, 핀 10(RX) ← TELEM TX, GND 공통 (둘 다 3.3V) |
+| 파이 UART | `/boot/firmware/config.txt`에 `dtparam=uart0=on` 추가 후 재부팅 → `/dev/ttyAMA0` |
+| PX4 파라미터 | `MNT_MODE_IN=4`(Gimbal v2), `MNT_MODE_OUT=2`(Gimbal v2), 해당 TELEM의 `MAV_x_CONFIG`·`MAV_x_MODE=Onboard`·`SER_TELx_BAUD=921600`, 재부팅 |
+| 브리지 실행 | `person_tracking/start-bridge.sh` (부팅 자동 실행: `sudo bash person_tracking/systemd/install-bridge.sh`) |
+| 추적 노드 | `person_tracking/start.sh --ros-args -p enable_gimbal:=true -p gimbal_backend:=mavlink` |
+
+- 브리지가 CAN을 독점합니다. 브리지를 쓰는 동안 추적 노드는 반드시 `gimbal_backend:=mavlink`로 실행하세요(기본값 `can`은 직접 제어).
+- 각도 기준: 기체 기준(yaw 0 = 기체 앞). 브리지 시작 시 RS4 yaw를 정면으로 잡습니다(`yaw_zero_deg`로 고정 가능). 방향이 반대면 `yaw_sign`/`pitch_sign`을 바꾸세요.
+- 배선 없이 시험: `start-bridge.sh --ros-args -p mavlink_url:=udpin:127.0.0.1:14560` 실행 후 `python3 person_tracking/tools/fake_px4.py --sequence`
+- 실기 점검: QGC MAVLink 콘솔에서 `gimbal status`, QGC 짐벌 조작 화면
 
 ---
 
