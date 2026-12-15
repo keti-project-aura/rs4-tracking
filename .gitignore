@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 모델 파일 (export_model.py로 생성)
+person_tracking/models/
+
+# 실행 로그·런타임 상태
+*.log
+web-state.json
+*validation.json
+
+# 백업 파일
+*.bak*
+
+# ROS 2 빌드 산출물
+build/
+install/
+log/
