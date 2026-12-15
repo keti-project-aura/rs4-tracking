@@ -153,7 +153,7 @@ class Handler(BaseHTTPRequestHandler):
                 bridge.enable(False)
                 r=subprocess.run(['sudo','-n','/usr/bin/systemctl','poweroff'],capture_output=True,text=True,timeout=10)
                 if r.returncode!=0:
-                    msg='전원 끄기 권한이 설정되지 않았습니다. sudo bash ~/person_tracking/systemd/install-poweroff.sh 를 한 번 실행하세요.'
+                    msg='전원 끄기 권한이 설정되지 않았습니다. sudo bash person_tracking/systemd/install-poweroff.sh 를 한 번 실행하세요.'
                     return self.send(json.dumps({'success':False,'message':msg}).encode(),'application/json',403)
                 return self.send(json.dumps({'success':True,'message':'전원을 끄는 중입니다.'}).encode(),'application/json')
             if self.path=='/api/manual':
@@ -177,7 +177,9 @@ def main():
     global bridge
     rclpy.init();bridge=Bridge();thread=threading.Thread(target=rclpy.spin,args=(bridge,),daemon=True);thread.start()
     server=ThreadingHTTPServer(('0.0.0.0',8080),Handler);server.daemon_threads=True
-    print('Live camera: http://192.168.1.155:8080',flush=True)
+    # 접속 주소 안내: 이 기기의 IP 주소들 (hostname -I)
+    ips=subprocess.run(['hostname','-I'],capture_output=True,text=True).stdout.split() or ['<라즈베리파이 IP>']
+    print('Live camera: '+', '.join(f'http://{ip}:8080' for ip in ips if ':' not in ip),flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close();rclpy.shutdown();thread.join(timeout=2);bridge.destroy_node()
