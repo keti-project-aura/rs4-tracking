@@ -4,28 +4,30 @@ Ubuntu 24.04 / Raspberry Pi 5 / ROS 2 Jazzy.
 
 ## 실행
 
+명령은 저장소 최상위 폴더(`onAI-Gimbal/`)에서 실행합니다. 설치 방법은 최상위 README를 참고하세요.
+
 카메라 노드가 실행 중이어야 합니다. 이미 실행 중이면 중복 실행하지 않습니다.
 
 ```bash
-bash ~/realsense/start-ros2-camera.sh
+bash camera/start-ros2-camera.sh
 ```
 
 사람 검출 및 ID 추적만 실행:
 
 ```bash
-~/person_tracking/start.sh
+person_tracking/start.sh
 ```
 
 짐벌 자동 제어를 포함하여 실행:
 
 ```bash
-~/person_tracking/start.sh --ros-args -p enable_gimbal:=true
+person_tracking/start.sh --ros-args -p enable_gimbal:=true
 ```
 
 CAN 어댑터를 다시 연결하거나 재부팅한 경우 먼저 실행:
 
 ```bash
-bash ~/Desktop/CAN-RS4/setup-can.sh
+bash gimbal_can/setup-can.sh
 ```
 
 노드 실행 중 짐벌 제어 끄기/켜기:
@@ -67,7 +69,7 @@ ros2 service call /person_tracker/enable_gimbal std_srvs/srv/SetBool '{data: tru
 장착 방향에 따라 부호 변경 가능:
 
 ```bash
-~/person_tracking/start.sh --ros-args -p enable_gimbal:=true -p yaw_sign:=-1.0
+person_tracking/start.sh --ros-args -p enable_gimbal:=true -p yaw_sign:=-1.0
 ```
 
 검출과 추적은 같은 사람의 신원을 식별하는 기능이 아닙니다. 가림이나 재진입 후
@@ -113,16 +115,16 @@ acceleration=160.0, filter_tau=0.05, deadband=0.035, resume_band=0.06.
 더 느리게 하려면:
 
 ```bash
-~/person_tracking/start.sh --ros-args -p enable_gimbal:=true -p max_speed:=25.0 -p acceleration:=50.0 -p gain:=1.2
+person_tracking/start.sh --ros-args -p enable_gimbal:=true -p max_speed:=25.0 -p acceleration:=50.0 -p gain:=1.2
 ```
 
 ## 실시간 웹 화면
 
 ```bash
-~/person_tracking/start-web.sh
+person_tracking/start-web.sh
 ```
 
-같은 네트워크에서 http://192.168.1.155:8080 에 접속합니다.
+같은 네트워크에서 http://<라즈베리파이 IP>:8080 에 접속합니다.
 사람 ID/추적 상자 영상, 처리 FPS, 추론 시간, yaw/pitch와 자동 추적 시작/중지
 버튼이 표시됩니다. `/snapshot.jpg`는 현재 프레임이며, `/stream.mjpg`는 MJPEG,
 `/api/state`는 상태 JSON입니다. 카메라 영상은 이 서버에 녹화하지 않습니다.
@@ -146,6 +148,6 @@ acceleration=160.0, filter_tau=0.05, deadband=0.035, resume_band=0.06.
 
 - 짧게 누름: 자동 추적 시작. 추적기가 꺼져 있으면 카메라·추적기(영상 180도 회전)·웹 화면을 켜고 추적까지 시작.
 - 2초 이상 누름: 자동 추적 중지 (짐벌은 현재 자세 유지).
-- 버튼만 시험: `python3 ~/person_tracking/gpio_button.py --test`
-- 부팅 시 자동 대기 + can0 자동 활성화 설치(1회): `sudo bash ~/person_tracking/systemd/install.sh`
+- 버튼만 시험: `python3 person_tracking/gpio_button.py --test`
+- 부팅 시 자동 대기 + can0 자동 활성화 설치(1회): `sudo bash person_tracking/systemd/install.sh`
 - 로그: `~/runlogs/button.log`. 외부 GPIO 라이브러리 없이 리눅스 GPIO 문자 장치를 직접 사용.
