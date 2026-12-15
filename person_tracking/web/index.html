@@ -62,7 +62,7 @@ if(lidarMode==='3d'||lidarMode==='cam'){
   buckets.forEach((b,j)=>{lx.fillStyle=`hsl(${220-180*j/11} 85% 58%)`;for(let q=0;q<b.length;q+=2)lx.fillRect(b[q]-1,b[q+1]-1,2,2)});
   lx.fillStyle='#ff5a6a';lx.beginPath();lx.moveTo(c,c-9);lx.lineTo(c-6,c+6);lx.lineTo(c+6,c+6);lx.closePath();lx.fill();lx.fillStyle='#aebcd0';lx.fillText('앞 (+x)',c+8,14)}
 $('lidarRange').textContent='±'+(lidarRange<10?lidarRange.toFixed(1):lidarRange.toFixed(0))+' m';
-$('lidarInfo').textContent=!lidarMeta?(performance.now()-lidarOnAt<4000?'라이다 데이터 받는 중…':'라이다 데이터 없음 · ~/velodyne/start-velodyne.sh 실행 확인')
+$('lidarInfo').textContent=!lidarMeta?(performance.now()-lidarOnAt<4000?'라이다 데이터 받는 중…':'라이다 데이터 없음 · lidar/start-velodyne.sh 실행 확인')
 :(lidarMeta.age>2?'라이다 데이터 지연 '+lidarMeta.age.toFixed(1)+'초 · ':'')+'점 '+Math.round(lidarMeta.total).toLocaleString()+'개'+(near!==null?' · 가장 가까운 물체 '+near.toFixed(2)+' m':'')}
 let lidarOn=true,lidarOnAt=0,pollGen=0,pollTimer=null;try{lidarOn=localStorage.getItem('lidarOn')!=='0'}catch(e){}
 async function pollLidar(gen){if(!lidarOn||gen!==pollGen)return;try{const r=await fetch('/api/lidar.bin',{cache:'no-store'});
