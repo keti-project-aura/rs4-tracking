@@ -47,7 +47,7 @@ D455 ──USB──▶ Raspberry Pi 5 ──CAN(1Mbps)──▶ DJI RS4 짐벌
 ## 폴더 구성
 
 ```
-onAI-Gimbal/
+rs4-tracking/
 ├── gimbal_can/                  # DJI RS4 CAN 제어 (기반: Jungoari/CAN-RS4)
 │   ├── Gimbal/CAN_Send.py       # 짐벌 각도 명령 송신, DJI CRC16/CRC32
 │   ├── gimbal_check.py          # 자세 조회, 소각도(±3도) 이동 테스트
@@ -102,8 +102,8 @@ Raspberry Pi 5 + Ubuntu 24.04 + ROS 2 Jazzy가 설치된 상태를 기준으로 
 
 ```bash
 # 0. 저장소 받기
-git clone https://github.com/ubicompteam/onAI-Gimbal.git
-cd onAI-Gimbal
+git clone https://github.com/keti-project-aura/rs4-tracking.git
+cd rs4-tracking
 
 # 1. 시스템 패키지: D455·라이다 ROS 드라이버, CAN 도구
 sudo apt install ros-jazzy-realsense2-camera ros-jazzy-velodyne can-utils
@@ -137,7 +137,7 @@ sudo bash person_tracking/systemd/install-poweroff.sh
 
 ## 실행 방법
 
-모든 명령은 저장소 최상위 폴더(`onAI-Gimbal/`)에서 실행합니다.
+모든 명령은 저장소 최상위 폴더(`rs4-tracking/`)에서 실행합니다.
 
 1. 짐벌 연결 확인 (자세 조회만, 움직이지 않음 / `--nudge 3` 을 붙이면 yaw만 3도 이동)
    ```bash
