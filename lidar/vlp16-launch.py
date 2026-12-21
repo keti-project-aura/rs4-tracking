@@ -1,4 +1,7 @@
 """Velodyne Puck LITE(VLP-16) 실행: 기본 실행 파일과 같고 드라이버 설정만 이 폴더의 것을 사용."""
+# SPDX-License-Identifier: BSD-3-Clause
+# This file remains under the BSD license below. The surrounding rs4-tracking
+# package is distributed under AGPL-3.0; see NOTICE.
 # Copyright 2019 Open Source Robotics Foundation, Inc.
 #
 # Redistribution and use in source and binary forms, with or without

@@ -1,3 +1,19 @@
+# rs4-tracking: D455 vehicle tracking and DJI RS4 gimbal control
+# Copyright (C) 2025-2026 KETI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, version 3.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
 """배선 없이 MAVLink 짐벌 브리지를 시험하는 'PX4 흉내' 프로그램 (UDP)
 
 PX4 짐벌 매니저가 하는 일 중 브리지 시험에 필요한 부분만 흉내 냅니다.

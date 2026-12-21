@@ -1,4 +1,20 @@
 #!/usr/bin/env bash
+# rs4-tracking: D455 vehicle tracking and DJI RS4 gimbal control
+# Copyright (C) 2025-2026 KETI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, version 3.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
 # can0 진단: 짐벌 신호(0x426)가 보일 때만 자세 조회(읽기 전용)를 보내고 에러 종류를 기록
 # 사용: bash diag_can.sh   (sudo 비밀번호 1회)
 # 레포의 gimbal_can/ 폴더 기준으로 실행

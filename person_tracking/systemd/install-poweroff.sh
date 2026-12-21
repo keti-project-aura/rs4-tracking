@@ -1,4 +1,20 @@
 #!/usr/bin/env bash
+# rs4-tracking: D455 vehicle tracking and DJI RS4 gimbal control
+# Copyright (C) 2025-2026 KETI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, version 3.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
 # 설치: sudo bash person_tracking/systemd/install-poweroff.sh   (웹 서버를 실행할 계정으로 로그인한 상태에서 sudo)
 # 웹 화면 「전원 끄기」 버튼이 동작하도록 systemctl poweroff 하나만 비밀번호 없이 허용
 set -euo pipefail

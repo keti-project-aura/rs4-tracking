@@ -1,3 +1,19 @@
+# rs4-tracking: D455 vehicle tracking and DJI RS4 gimbal control
+# Copyright (C) 2025-2026 KETI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, version 3.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
 """ROS 2 annotated MJPEG + local web dashboard, no video recording."""
 import collections
 import glob
@@ -106,6 +122,17 @@ def system_stats():
         except Exception:pass
     return out
 
+REPO=Path(__file__).resolve().parents[1]
+SOURCE_PAGE='''<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>소스 및 라이선스</title>
+<body style="font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.7;background:#0b1017;color:#e6edf5">
+<h1>소스 및 라이선스</h1>
+<p>Copyright (C) 2025-2026 KETI</p>
+<p>이 프로그램은 GNU Affero General Public License version 3에 따라 배포되는 자유 소프트웨어입니다. 보증은 제공하지 않습니다.</p>
+<p>원격 사용자는 아래 저장소에서 대응 소스(Corresponding Source)를 받을 수 있습니다.</p>
+<p><a href="https://github.com/keti-project-aura/rs4-tracking" style="color:#9ec1e6">https://github.com/keti-project-aura/rs4-tracking</a></p>
+<p>라이선스 전문: <a href="/LICENSE" style="color:#9ec1e6">AGPL-3.0</a> · <a href="/COPYING" style="color:#9ec1e6">GPL-3.0</a> · <a href="/NOTICE" style="color:#9ec1e6">NOTICE</a></p>
+<p><a href="/" style="color:#9ec1e6">추적 화면으로 돌아가기</a></p>
+</body></html>'''.encode()
 bridge=None
 class Handler(BaseHTTPRequestHandler):
     protocol_version='HTTP/1.1'
@@ -117,6 +144,9 @@ class Handler(BaseHTTPRequestHandler):
         path=self.path.split('?')[0]
         try:
             if path=='/':return self.send((Path(__file__).parent/'web/index.html').read_bytes(),'text/html; charset=utf-8')
+            if path=='/source':return self.send(SOURCE_PAGE,'text/html; charset=utf-8')
+            if path in ('/LICENSE','/COPYING','/NOTICE'):
+                return self.send((REPO/path[1:]).read_bytes(),'text/plain; charset=utf-8')
             if path=='/api/state':return self.send(json.dumps(bridge.snapshot()).encode(),'application/json')
             if path=='/api/lidar.bin':
                 data=bridge.lidar_bin()

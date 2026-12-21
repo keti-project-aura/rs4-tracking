@@ -222,7 +222,19 @@ QGC·조종기·미션 ─▶ PX4 짐벌 매니저 ─UART MAVLink─▶ 파이 
 
 # License
 
-- 짐벌 CAN 제어 코드는 MIT License 코드를 기반으로 합니다.
-  - [Jungoari/CAN-RS4](https://github.com/Jungoari/CAN-RS4)
-  - [ArduPilot mount-djirs2-driver.lua](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Scripting/drivers/mount-djirs2-driver.lua)
-- Ultralytics YOLOv8 코드/모델은 AGPL-3.0 라이선스를 따릅니다.
+이 저장소의 결합 저작물은 **GNU Affero General Public License v3.0 (AGPL-3.0)** 으로 배포합니다.
+Ultralytics YOLOv8 코드와 모델을 사용하므로, 배포하거나 네트워크로 제공할 때 전체 대응 소스를 AGPL-3.0으로 제공해야 합니다.
+
+- 전문: [`LICENSE`](LICENSE)
+- 구성 요소별 고지: [`NOTICE`](NOTICE)
+- 소스: https://github.com/keti-project-aura/rs4-tracking
+
+짐벌 CAN 프로토콜 코드는 ArduPilot GPLv3 드라이버를 기반으로 하며, 해당 파일은 GPL-3.0-or-later를 유지합니다.
+AGPL-3.0 제13조에 따라 AGPL 저작물과 GPLv3 저작물을 결합해 배포할 수 있습니다.
+
+- [Jungoari/CAN-RS4](https://github.com/Jungoari/CAN-RS4)
+- [ArduPilot mount-djirs2-driver.lua](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Scripting/drivers/mount-djirs2-driver.lua)
+- GPL 전문: [`COPYING`](COPYING)
+
+Ultralytics YOLOv8 코드/모델과 Ultralytics ByteTrack 구현은 AGPL-3.0을 따릅니다.
+웹 화면(8080 포트)을 네트워크로 제공하는 경우, 원격 사용자가 대응 소스를 받을 수 있어야 합니다.

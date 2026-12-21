@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2025-2026 KETI
 # 템플릿: install.sh가 @USER@, @HOME@, @TRACKING@ 을 실제 값으로 바꿔 설치합니다.
 # GPIO 버튼(GPIO17 = 물리 핀 11, GND = 핀 9)으로 자동 추적 시작/중지 - 부팅 시 자동 실행
 [Unit]

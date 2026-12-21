@@ -105,8 +105,9 @@ Python 라이브러리는 `.venv/`에 설치되어 시스템 Python과 분리됩
 - https://github.com/Jungoari/CAN-RS4 (DJI CRC/CAN)
 - https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Scripting/drivers/mount-djirs2-driver.lua
 
-Ultralytics 코드/모델의 라이선스는 AGPL-3.0 또는 해당 상용 라이선스를 따릅니다.
-DJI 프로토콜 코드의 원저작자와 MIT 출처는 dji_protocol.py에 보존했습니다.
+이 패키지는 AGPL-3.0으로 배포합니다. Ultralytics 코드/모델과 Ultralytics ByteTrack 구현도 AGPL-3.0을 따릅니다.
+DJI 프로토콜 코드의 원저작자와 GPL-3.0-or-later 출처는 `dji_protocol.py`와 저장소 루트의 `NOTICE`에 보존했습니다.
+웹 화면 하단의 소스·라이선스 링크에서 대응 소스와 라이선스 전문을 확인할 수 있습니다.
 
 ## 부드러운 제어 설정
 
@@ -132,6 +133,8 @@ person_tracking/start-web.sh
 버튼이 표시됩니다. `/snapshot.jpg`는 현재 프레임이며, `/stream.mjpg`는 MJPEG,
 `/api/state`는 상태 JSON입니다. 카메라 영상은 이 서버에 녹화하지 않습니다.
 웹 서버는 8080 포트에서 실행되며 공개 인터넷 배포나 포트 포워딩은 설정하지 않습니다.
+화면 하단의 「소스」「라이선스」에서 AGPL-3.0 고지와 대응 소스 위치를 확인할 수 있습니다.
+`/source`, `/LICENSE`, `/COPYING`, `/NOTICE` 경로로도 같은 내용을 제공합니다.
 
 ## 이동 범위 · 수동 조정 (2026-11-09 추가)
 

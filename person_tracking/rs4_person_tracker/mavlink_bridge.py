@@ -1,3 +1,19 @@
+# rs4-tracking: D455 vehicle tracking and DJI RS4 gimbal control
+# Copyright (C) 2025-2026 KETI
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, version 3.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program. If not, see <https://www.gnu.org/licenses/>.
 """PX4(픽스호크) ↔ DJI RS4 MAVLink 짐벌 브리지 (MAVLink Gimbal Protocol v2)
 
 이 프로세스 하나가 MAVLink 링크와 CAN 버스를 함께 맡습니다(CAN에 명령을 보내는 프로그램은 하나뿐이어야 함).
